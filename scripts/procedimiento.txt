@@ -1,0 +1,109 @@
+// - Rules: OOP when possible
+// - KISS
+// - Have fun!
+// three sets are possible either single file, set of files, dir with set of
+// files and dirs to walk 
+// apply to each case the method 
+// - safety checks, avoid edge cases
+// use hash maps to store th childitem numbers and do logic on that
+// each md5_file will be a pscustomobject stored in an list
+
+// leaving that to the implentation
+//  ### COMBO DE PISTAS
+//  
+//  # Comprobar que un fichero existe
+//  Test-Path <fichero> -PathType Leaf
+//  
+//  # Comprobar que un directorio existe
+//  Test-Path <fichero> -PathType Container
+//  
+//  # Calcular MD5 de un fichero
+//  Get-FileHash <ruta-fichero> -Algorithm MD5
+//  
+//  # Calcular el tamaño de un fichero en bytes
+//  ($file).length
+//  
+//  # Recorrer un directorio recursivamente
+//  Get-ChildItem <ruta> -Recurse         # Recorre ficheros y directorios
+//  Get-ChildItem <ruta> -Recurse -File   # Recorre sólo ficheros
+//  
+//  # Buscar una línea en un fichero
+//  Get-Content <fichero> | Select-String <cadena>
+//  #>
+// md5_file format:
+// hash|size|full_path
+
+params
+// variables to validate from user and store in treemap
+  --dir dirname_to_check
+  --file(s) filenames
+  --integrity md5_file
+
+// switches
+    --check 
+    --generate
+
+function printf(
+do logic formating
+)
+function: generate(
+do logic
+)
+function:check_path(
+do logic
+)
+function:check_hash(
+do logic
+)
+if (--check:){
+method:check md5_file
+  if ( is dir and files > 1){
+  for i in files do
+    if ( check_path i and path exist){
+      check_hash i
+    }else{
+      generate_md5 path_from_md5_files
+    }
+  done
+  }elseif(is file and  multiple files){
+  
+    for i in files do
+      if ( check_path i and path exist){
+        check_hash i
+      }else{
+        generate_md5 path_from_md5_i
+      }
+    done
+  }elseif(is file and files==1 ){
+    
+      if ( check_path file and path exist){
+        check_hash i
+      }
+        generate_md5 path_from_md5_i
+      }
+  }
+
+}elseif(--generate    :){ 
+
+method:generate md5_file
+
+  if ( is dir and files > 1){
+    for i in files_from_dirs do
+      rm -rf md5_i 
+      generate_md5 i 
+    done 
+   }elseif ( is file and multiple files ){
+      for i in files do
+        rm -rf md5_i 
+        generate md5_i  i 
+      done
+    }elseif (is file and files == 1){
+        rm -rf md5_file
+        generate md5_file filenames
+    }
+  }
+
+function main (
+do logic
+)
+main "params and switches"
