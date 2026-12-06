@@ -27,16 +27,19 @@ class Integrity
     try
     {
       Remove-Item -LiteralPath $this.ObjectPath
+    } catch
+    {
+      Write-Error -ForegroundColor
     } finally
     {
-      $files|ForEach-Object
-      {
+      $Path = 'ficheros.txt'
+      $files|ForEach-Object{
         [pscustomobject]@{
           Hash = (Get-FileHash $_.FullName -Algorithm MD5).Hash
           Size = $_.length
-          path = "$_.FullName"
+          path = $_.FullName
         }
-      }|Export-Csv -Path $this.ObjectPath -NoClobber -Delimiter '|' -Noheaders
+      }|Export-Csv -Path $Path -NoClobber -Delimiter '|' -NoTypeInformation
     }
   }
   ## Define main method for -Check
@@ -66,7 +69,7 @@ class Integrity
 
 # Instantiate the class with default construct
 $Integrity=[Integrity]::new()
-$Integrity.Directory = $Directory 
+$Integrity.Directory = $PWD.Path 
 $Integrity.ObjectPath = $IntegrityFile
 # Main method	
 if ($check)
