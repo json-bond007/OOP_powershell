@@ -24,38 +24,38 @@ class IntegrityFile {
 [string[]]$headers
 [string[]]$values=@()
 
- #Function Check{
-#	 [CmdletBinding]
-#	 Param(
-#		[string]placeholder
-#	 )
-#	
-	#if ($check){
-	 # $IntegrityPSObject= @(Import-CSV -LiteralPath $IntegrityFile -Delimiter '|' )
-	  #$IntegrityPSObject |Format-Table Hash, Size , Path
-	#}
+ Function Check{
+	 [CmdletBinding]
+	 Param(
+		[string]placeholder
+	 )
+	
+	if ($check){
+	 $IntegrityPSObject= @(Import-CSV -LiteralPath $IntegrityFile -Delimiter '|' )
+	  $IntegrityPSObject |Format-Table Hash, Size , Path
+	}
 
-	#}
-  #Function Write-Integrity{
-#	  [CmdletBinding]
-#	  param(
- #	   [string]$path,
-#	   [Parameter(ValueFromPipeline)]
-#	   [object[]]$InputObject
-#	  )
-#	try{
-#	$InputObject|Export-Csv -Path $path -NoClobber -Delimiter -NoHeaders'|'	
-#	}catch{
+	}
+  Function Write-Integrity{
+	  [CmdletBinding]
+	  param(
+	   [string]$path,
+	   [Parameter(ValueFromPipeline)]
+	   [object[]]$InputObject
+	  )
+	try{
+	$InputObject|Export-Csv -Path $path -NoClobber -Delimiter -NoHeaders'|'	
+	}catch{
 	return $false
-#	}
-#
- #  }
+	}
+
+  }
 ## define main method for -Generate
 ## Create object to hold values to be written to the integrity file class
     #[object[]]
     GenerateHash([string]$Directory,[string[]]$files){
 	$this.files|ForEach-Object{
-	$IntegritFile = [pscustomobject]@{
+	$IntegrityFile = [pscustomobject]@{
 	md5 = Get-FileHash $_ -Algorithm MD5
 	size = ($_).length
 	path = "$_"
