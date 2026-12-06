@@ -4,10 +4,10 @@ Param(
   [switch]$Generate,
   [Parameter(Mandatory=$true, ParameterSetName = 'Check', HelpMessage = 'Need to provide either either check or generate')]
   [switch]$Check,
-  [ValidateScript({Test-Path -Path $_ -PathType leaf -IsValid})]
-  [string]$IntegrityFileUWU,
+  [ValidateScript({Test-Path -Path $_ -PathType leaf})]
+  [string]$IntegrityFile,
   [Parameter(Mandatory=$true)]
-  [ValidateScript({Test-Path  $_ -PathType Container -IsValid})]
+  [ValidateScript({Test-Path  $_ -PathType Container})]
   [string]$Directory
 )
 # KISS
@@ -16,73 +16,63 @@ Param(
 ## "{}" -f alias of static method String.Format
 ## Convert Integrity file to pscustomobject
 # Define class and method for integrity file with format HASH|SiZE|PATH
-class IntegrityFile
+class Integrity
 {
   [string]$Directory
-  [string]$OutputFile
-  [string[]]$headers=@("Hash","Size","Path")
-  [object[]]$IntegrityFile=@{}
-  [object[]]$files=@()
-  # Asign default values, cosntructor for the class
-  IntegrityFile([string]$Directory,[string]$IntegrityFileUwU)
-  {
-    (Get-ChildItem $this.Directory -Recurse -File).FullName| ForEach-Object {$this.files += "$_"}
-    $this.Directory = $Directory
-    if([string]::IsNullOrWhiteSpace($this.OutputFile))
-    {
-      $this.OutputFile = $PWD + 'IntegrityFileUwU.txt'
-    } else
-    {
-      $this.OutputFile = $IntegrityFileUWU
-    }
-    $this.files|ForEach-Object
-    {
-      $this.IntegrityFile = [pscustomobject]@{
-        Hash = (Get-FileHash $_ -Algorithm MD5).Hash
-        Size = ($_).length
-        path = "$_"
-      }
-    }
-
-  }
+  [string]$ObjectPath
   ## define main method for -Generate
-  [void]GenerateHash([string]$Directory,[object[]]$IntegrityFile)
+  [void]GenerateHash()
   {
-    if ( -not [string]::IsNullOrWhiteSpace($this.files)) 
+    [object[]]$files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File) 
+    try
     {
-      Remove-Item -LiteralPath $this.OutputFile
-      $this.Integrityfile|Export-Csv -Path $this.OutputFIle -NoClobber -Delimiter '|' -Noheaders
+      Remove-Item -LiteralPath $this.ObjectPath
+    } finally
+    {
+      $files|ForEach-Object
+      {
+        [pscustomobject]@{
+          Hash = (Get-FileHash $_.FullName -Algorithm MD5).Hash
+          Size = $_.length
+          path = "$_.FullName"
+        }
+      }|Export-Csv -Path $this.ObjectPath -NoClobber -Delimiter '|' -Noheaders
     }
   }
   ## Define main method for -Check
   [void]Check()
   {
-    $IntegrityPSObject= @(Import-CSV -LiteralPath $this.OutputFile -Delimiter '|' )
-    $md5=($IntegrityPSObject).Hash
-    $filesUWU=($IntegrityPSObject).path
-    ForEach($i in $filesUWU)
+    if($this.ObjectPath)
     {
-      $md5UwU=(Get-FileHash $i -Algorithm MD5).hash
-      foreach ($j in $md5)
+      $headers =@( "Hash", "Size", "Path")
+      [object[]]$IntegrityPSObject= @(Import-CSV -LiteralPath $this.ObjectPath -Delimiter '|' -Headers $headers )
+      $md5=($IntegrityPSObject).Hash
+      $files=($IntegrityPSObject).path
+      ForEach($i in $files)
       {
-        <# $j is the current item #>
-        if($md5UwU -eq $j)
+        $md5UwU=(Get-FileHash $i -Algorithm MD5).hash
+        foreach ($j in $md5)
         {
-          Write-Host 'Files match'
+          <# $j is the current item #>
+          if($md5UwU -eq $j)
+          {
+            Write-Host 'Files match'
+          }
         }
       }
-    }
+    } 
   }
 }
 
-# Instatiate the class with default cosntruct
-$IntegrityFile=[IntegrityFile]::new($Directory,$IntegrityFileUWU)
+# Instantiate the class with default construct
+$Integrity=[Integrity]::new()
+$Integrity.Directory = $Directory 
+$Integrity.ObjectPath = $IntegrityFile
 # Main method	
 if ($check)
 {
-  $IntegrityPSObject |Format-Table Hash, Size , Path
-  $integrityFile.Check()
+  $Integrity.Check()
 } elseif ($Generate)
 {
-  $IntegrityFile.GenerateHash()
+  $Integrity.GenerateHash()
 }
