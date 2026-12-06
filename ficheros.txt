@@ -1,4 +1,0 @@
-"Hash"|"Size"|"path"
-"6227C503BC72662D074F7DBDDF3AA0B8"|"384"|"/home/potem/Proyectos/Coding101/OOP_powershell/README.md"
-"E4DBF707723E2552E22B952F5B99E6FF"|"2166"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/examen.ps1"
-"12AED139E4CE3D8CA427E55C04D8FEB7"|"2415"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/procedimiento.txt"

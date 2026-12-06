@@ -24,22 +24,26 @@ class Integrity
   [void]GenerateHash()
   {
     [object[]]$files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File) 
-    try
-    {
-      Remove-Item -LiteralPath $this.ObjectPath
-    } catch
-    {
-      Write-Error -ForegroundColor
-    } finally
+    $Path = $this.ObjectPath
+    if ([string]::IsNullOrWhiteSpace($Path))
     {
       $Path = 'ficheros.txt'
+    }
+    try
+    { 
+      Remove-Item -LiteralPath  @($Path,"ficheros.txt")  -ErrorAction Stop
+    } catch
+    {
+      Write-Output "File $Path not found: $($_.Exception.Message)"
+    } finally
+    {
       $files|ForEach-Object{
         [pscustomobject]@{
           Hash = (Get-FileHash $_.FullName -Algorithm MD5).Hash
           Size = $_.length
           path = $_.FullName
         }
-      }|Export-Csv -Path $Path -NoClobber -Delimiter '|' -NoTypeInformation
+      }|Export-Csv -Path $Path -NoClobber -Delimiter '|'
     }
   }
   ## Define main method for -Check
@@ -47,20 +51,15 @@ class Integrity
   {
     if($this.ObjectPath)
     {
-      $headers =@( "Hash", "Size", "Path")
-      [object[]]$IntegrityPSObject= @(Import-CSV -LiteralPath $this.ObjectPath -Delimiter '|' -Headers $headers )
-      $md5=($IntegrityPSObject).Hash
-      $files=($IntegrityPSObject).path
-      ForEach($i in $files)
+      [string[]]$headers =@( "Hash", "Size", "Path")
+      [object[]]$IntegrityPSObject= @(Import-CSV -Header $headers -LiteralPath $this.ObjectPath -Delimiter '|')
+      foreach ($j in $IntegrityPSObject)
       {
-        $md5UwU=(Get-FileHash $i -Algorithm MD5).hash
-        foreach ($j in $md5)
+        $md5UwU=(Get-FileHash $_.Fullname -Algorithm MD5).hash
+        <# $j is the current item #>
+        if($md5UwU -eq $j.Hash)
         {
-          <# $j is the current item #>
-          if($md5UwU -eq $j)
-          {
-            Write-Host 'Files match'
-          }
+          Write-Host "Files $($IntegrityPSObject.Path) match"
         }
       }
     } 
