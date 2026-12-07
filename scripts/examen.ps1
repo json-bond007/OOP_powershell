@@ -11,7 +11,6 @@ Param(
   [ValidateScript({Test-Path  $_ -PathType Container})]
   [string]$Directory
 )
-$DebugPreference = "Continue"
 # KISS
 # Class Definitions
 ## Initialize the array containing the items to process in the generate method
