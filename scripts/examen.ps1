@@ -18,24 +18,10 @@ Param(
 # Define class and method for integrity file with format HASH|SiZE|PATH
 class Integrity
 {
+  # Clean up, simplify
   [string]$Directory
   [string]$ObjectPath
-  [System.IO.FileInfo[]]$Files
-  # Clean up, Class overload for generate method
-  Integrity([string]$Directory,[string]$ObjectPath)
-  {
-    $this.ObjectPath = $ObjectPath
-    [string]$this.Directory=$Directory
-    [object[]]$this.files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File) 
-
-  }
-  Integrity([string]$Directory)
-  {
-  
-    $this.ObjectPath = 'ficheros.txt'
-    [string]$this.Directory=$Directory
-    [object[]]$this.files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File) 
-  }
+  [System.IO.FileInfo[]]$Files = @(Get-ChildItem -LiteralPath $this.Directory -Recurse -File)
   ## define main method for -Generate
   [void]GenerateHash()
   {
@@ -57,25 +43,8 @@ class Integrity
       }|Export-Csv -Path $this.ObjectPath -Delimiter '|' -NoHeader
       Write-Host "One file: $($this.ObjectPath) was written"
     } catch
-    {
-      Write-Error "Could not write to File $($this.ObjectPath): $($_.Exception.Message)"
+    { Write-Error "Could not write to File $($this.ObjectPath): $($_.Exception.Message)"
     } 
-  }
-  ## Method overload for check method
-  [void]GenerateHash([Bool]$Append,$files)
-  {
-    if (Test-Path -LiteralPath $files -PathType leaf)
-    {
-      $files|ForEach-Object{
-        [pscustomobject]@{
-          Hash = (Get-FileHash $_.FullName -Algorithm MD5).Hash
-          Size = $_.length
-          path = $_.FullName
-        }
-      }|Export-Csv -Path $this.ObjectPath -Append -Delimiter '|'
-
-      Write-Host "FICHERO NUEVO CREADO:  $($files) Hash añadido"
-    }
   }
   ## Define main method for -Check
   [void]Check()
@@ -94,24 +63,19 @@ class Integrity
       }
       foreach ($j in $IntegrityPSObject)
       {
+        $tmpvalue = $tmptable[$j.Path]
         #Check file exist in the current filesystem
         if ($tmptable.ContainsKey($j.Path))
         {
-          $tmpvalue = $tmptable[$j.Path]
-          # Check property of object its not null or empty
-          if (-not $tmpvalue.Hash -ceq $j.Hash)
-          {
-            $this.GenerateHash($true,$j.Path.Normalize())
-          } elseif ($tmpvalue.Hash -ceq $j.hash)
-          {
-            Write-Host "FICHERO COINCIDE:  $($j.Path)"
-          } else 
+          # Si no coinciden los hashes
+          if (-not $tmpvalue.Hash -ceq $j.hash)
           {
             Write-Host "FICHERO CAMBIADO:  $($j.Path),  $($j.size) -> $((Get-Item -LiteralPath $tmpvalue.path).Length)"
-          }  
+          }
+          # Si no existe el path en CurrentHash 
         } else
         {
-          Write-Error -Message "File $($j.Path) Doesn't exist in the current filesystem"
+          Write-Host "FICHERO CREADO:  $tmpvalue"
         }
       }
     } catch
@@ -129,6 +93,10 @@ if ($check)
   $Integrity.Check()
 } elseif ($Generate)
 {
-  $Integrity=[Integrity]::new($Directory.Normalize())
+  if ([string]::IsNullOrEmpty($IntegrityFile) )
+  {
+    $IntegrityFile = 'ficheros.txt'
+  }
+  $Integrity=[Integrity]::new($Directory.Normalize(),$IntegrityFile.Normalize())
   $Integrity.GenerateHash()
 }
