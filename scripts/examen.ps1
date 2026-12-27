@@ -2,7 +2,7 @@
 Param(
   [Parameter(Mandatory=$true, ParameterSetName = 'Generate')]
   [switch]$Generate,
-  [Parameter(Mandatory=$true, ParameterSetName = 'Check', HelpMessage = 'Need to provide either either check or generate')]
+  [Parameter(Mandatory=$true, ParameterSetName = 'Check')]
   [switch]$Check,
   [ValidateScript({Test-Path -Path $_ -PathType leaf})]
   [Parameter(Mandatory=$true, ParameterSetName = 'Check')]
