@@ -24,7 +24,6 @@ class Integrity
   {
     $this.Directory=$Directory
     $this.ObjectPath=$ObjectPath
-    $this.Files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File| Where-Object { $_.FullName -ne $this.ObjectPath })
 
   }
   ## define main method for -Generate
@@ -41,6 +40,7 @@ class Integrity
       }
       # Ugh So ugly 
       #  but for ps 5.1
+      $this.Files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File| Where-Object { $_.FullName -ne $this.ObjectPath })
       $this.files|ForEach-Object{
         $Hash = (Get-FileHash $_.FullName -Algorithm MD5).Hash
         '"' + $Hash + '"' +'|' + '"' + $($_.length) + '"' + '|' +'"'+ $($_.FullName) + '"'
@@ -55,31 +55,33 @@ class Integrity
   {
     try
     {
-      # O(n) so cheap does the process by elimnation then if found checks, trims so much processing  :P
-      [object[]]$IntegrityPSObject= @(Import-CSV  -LiteralPath $this.ObjectPath -ErrorAction stop -Delimiter '|' -Header "Hash, Size, Path")
+      $this.Files=@(Get-ChildItem -LiteralPath $this.Directory -Recurse -File| Where-Object { $_.FullName -ne $this.ObjectPath })
+
+      # O(n + m) so cheap does the process by elimnation then if found checks, trims so much processing  :P
+      [object[]]$IntegrityPSObject= @(Import-CSV  -LiteralPath $this.ObjectPath -ErrorAction stop -Delimiter '|' -Header @('Hash', 'Size', 'Path'))
       [object[]]$CurrentHash=(Get-FileHash -LiteralPath $this.files.FullName -Algorithm MD5)
       # Declare cases-sensitive lookup table
       $tmptable = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
       ## Append to hashtable
-      foreach ($i in $CurrentHash)
+      foreach ($i in $IntegrityPSObject)
       {
         $tmptable[$i.Path]=$i
       }
-      foreach ($j in $IntegrityPSObject)
+      foreach ($j in $CurrentHash)
       {
-        $tmpvalue = $tmptable[$j.Path]
         #Check file exist in the current filesystem
         if ($tmptable.ContainsKey($j.Path))
         {
+          $tmpvalue = $tmptable[$j.Path]
           # Si no coinciden los hashes
           if ($tmpvalue.Hash -cne $j.hash)
           {
-            Write-Host "FICHERO CAMBIADO:  $($j.Path),  $($j.size) -> $((Get-Item -LiteralPath $tmpvalue.path).Length)"
+            Write-Host "FICHERO CAMBIADO:  $($j.Path),  $($tmpvalue.Size) -> $((Get-Item -LiteralPath $j.Path).Length)"
           }
           # Si no existe el path en el IntegrityPSObject pero si en disco
         } else
         {
-          Write-Host "FICHERO CREADO:  $tmpvalue"
+          Write-Host "FICHERO CREADO:  $($j.Path)"
         }
       }
     } catch
@@ -88,15 +90,18 @@ class Integrity
     }
   }
 }
-
+$Directory = ( Resolve-Path -LiteralPath $Directory).Path
 # Instantiate the class with values
 # Main method	
 if ($check)
 {
   if(Test-Path -Path $IntegrityFile -PathType leaf)
   {
-    $Integrity=[Integrity]::new($Directory.Normalize(),$IntegrityFile.Normalize())
+    $Integrity=[Integrity]::new($Directory,$IntegrityFile)
     $Integrity.Check()
+  } else
+  {
+    Throw "Scrtipt requieres a integrity file to check"
   }
 } elseif ($Generate)
 {
@@ -104,6 +109,6 @@ if ($check)
   {
     $IntegrityFile='ficheros.txt'
   }
-  $Integrity=[Integrity]::new($Directory.Normalize(),$IntegrityFile.Normalize())
+  $Integrity=[Integrity]::new($Directory,$IntegrityFile)
   $Integrity.GenerateHash()
 }

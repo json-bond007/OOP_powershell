@@ -1,0 +1,5 @@
+"D41D8CD98F00B204E9800998ECF8427E"|"0"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/bar"
+"D41D8CD98F00B204E9800998ECF8427E"|"0"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/baz"
+"5E446226C92A1724A6718CE86F461D3F"|"3751"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/examen.ps1"
+"D41D8CD98F00B204E9800998ECF8427E"|"0"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/foo"
+"12AED139E4CE3D8CA427E55C04D8FEB7"|"2415"|"/home/potem/Proyectos/Coding101/OOP_powershell/scripts/procedimiento.txt"
